@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedSafe AI — Medication Safety & Authenticity Platform</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-strong: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --sky: #0284c7;
+      --sky-dark: #0369a1;
+      --sky-soft: #e0f2fe;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
+      --emerald-soft: #d1fae5;
+      --amber: #f59e0b;
+      --amber-dark: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --red-soft: #fee2e2;
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px -16px rgba(15, 23, 42, 0.14);
+      --shadow-lg: 0 28px 64px -20px rgba(15, 23, 42, 0.22);
+      --led-color: #0284c7;
+      --led-glow: rgba(2, 132, 199, 0.45);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.22) 0px, transparent 48%),
+        radial-gradient(at 100% 0%, rgba(52, 211, 153, 0.18) 0px, transparent 45%),
+        radial-gradient(at 50% 100%, rgba(167, 139, 250, 0.16) 0px, transparent 52%),
+        radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient drifting pastel mesh blobs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.48;
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 440px; height: 440px; background: #bae6fd; top: -120px; left: -100px; }
+    .blob-2 { width: 400px; height: 400px; background: #a7f3d0; bottom: -110px; right: -90px; animation-delay: -7s; }
+    .blob-3 { width: 360px; height: 360px; background: #ddd6fe; top: 36%; left: 38%; animation-delay: -13s; }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(32px, -24px) scale(1.08); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Shared UI primitives */
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); border-color: rgba(2, 132, 199, 0.38); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sky), var(--sky-dark));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.28);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--sky-dark), #075985); color: #fff; }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+    }
+    .btn-dark:hover { background: #1e293b; color: #fff; }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.25);
+    }
+    .btn-emerald:hover { opacity: 0.94; color: #fff; }
+
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .badge-green { background: var(--emerald-soft); color: var(--emerald-dark); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber-dark); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-red { background: var(--red-soft); color: var(--red-dark); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge-sky { background: var(--sky-soft); color: var(--sky-dark); border: 1px solid rgba(2, 132, 199, 0.25); }
+    .badge-slate { background: #f1f5f9; color: #334155; border: 1px solid rgba(15, 23, 42, 0.08); }
+
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:hover { box-shadow: var(--shadow-lg); }
+
+    /* =========================================
+       1. TOP STICKY NAVIGATION BAR
+       ========================================= */
+    .navbar-wrap {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--surface-strong);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-text { display: flex; flex-direction: column; }
+    .brand-title-row { display: flex; align-items: center; gap: 6px; }
+    .brand-name { font-size: 16px; font-weight: 900; letter-spacing: -0.02em; }
+    .brand-name span { color: var(--sky); }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .brand-sub { font-size: 10px; font-family: var(--font-mono); color: var(--subtle); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(226, 232, 240, 0.72);
+      border-radius: 999px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .nav-pill:hover { color: var(--text); }
+    .nav-pill.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Main Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    .view-section { display: none; animation: fadeUp 0.28s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================
+       2. HOME / PRODUCT OVERVIEW
+       ========================================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+    .hero-eyebrow { margin-bottom: 12px; }
+    .hero-title {
+      font-size: clamp(30px, 4.2vw, 48px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+    .hero-title .accent {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-desc {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 580px;
+      margin-bottom: 20px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .hero-trust {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* CSS 3D Countertop Scanner Mockup */
+    .scanner-showcase {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(240, 249, 255, 0.86));
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .scanner-stage {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      perspective: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 20px;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 70%, #0c4a6e 100%);
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .stage-laser {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      height: 2px;
+      background: #38bdf8;
+      box-shadow: 0 0 14px #38bdf8, 0 0 4px #fff;
+      animation: stageSweep 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes stageSweep {
+      0%, 100% { top: 34px; opacity: 0.35; }
+      50% { top: 186px; opacity: 1; }
+    }
+    .scanner-3d {
+      position: relative;
+      width: 170px;
+      height: 132px;
+      transform-style: preserve-3d;
+      transform: rotateX(18deg) rotateY(-18deg);
+      animation: tiltScanner 7s ease-in-out infinite alternate;
+    }
+    @keyframes tiltScanner {
+      0% { transform: rotateX(16deg) rotateY(-20deg); }
+      100% { transform: rotateX(22deg) rotateY(18deg); }
+    }
+    .sc-base {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%) rotateX(68deg);
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #334155, #0f172a);
+      border: 5px solid var(--led-color);
+      box-shadow: 0 0 30px var(--led-glow), inset 0 0 18px var(--led-glow);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .sc-arm {
+      position: absolute;
+      bottom: 44px;
+      right: 24px;
+      width: 15px;
+      height: 82px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #94a3b8, #334155);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .sc-head {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 108px;
+      height: 24px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #64748b, #1e293b);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+    }
+    .sc-lens {
+      width: 28px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--led-color);
+      box-shadow: 0 0 12px var(--led-glow);
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+    .sc-beam {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88px;
+      height: 70px;
+      background: linear-gradient(180deg, var(--led-glow), transparent 90%);
+      clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .showcase-caption {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin: 26px 0 14px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+    .section-head p { font-size: 13px; color: var(--muted); }
+
+    /* 3-Mode Pipeline Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 880px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--sky-soft);
+      color: var(--sky-dark);
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .glass-card h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .glass-card p { font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .note-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--amber-soft);
+      color: var(--amber-dark);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    /* Dual-Interface Breakdown */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .bullet-list {
+      list-style: none;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bullet-list li {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.45;
+    }
+    .bullet-list li::before {
+      content: "✓";
+      color: var(--emerald-dark);
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* Tech Stack Strip */
+    .tech-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tech-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* =========================================
+       4. PATIENT MOBILE APP VIEW
+       ========================================= */
+    .patient-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .patient-layout { grid-template-columns: 1fr; }
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 364px;
+      margin: 0 auto;
+      background: linear-gradient(160deg, #0f172a, #1e293b);
+      border-radius: 40px;
+      padding: 12px;
+      box-shadow: var(--shadow-lg), inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+    }
+    .phone-notch {
+      width: 108px;
+      height: 16px;
+      background: #0f172a;
+      border-radius: 0 0 12px 12px;
+      margin: 0 auto 6px;
+    }
+    .phone-screen {
+      background: #f8fafc;
+      border-radius: 28px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 560px;
+    }
+    .phone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .viewfinder {
+      position: relative;
+      height: 196px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, #0f172a 0%, #1e293b 65%, #0c4a6e 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      text-align: center;
+      color: #f1f5f9;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      transition: all 0.3s ease;
+    }
+    .viewfinder.stand-on {
+      background: linear-gradient(155deg, #1e293b 0%, #0c4a6e 55%, #0369a1 100%);
+      border-color: #7dd3fc;
+      box-shadow: inset 0 0 48px rgba(224, 242, 254, 0.45), 0 0 22px rgba(56, 189, 248, 0.35);
+    }
+    .vf-corners {
+      position: absolute;
+      inset: 12px;
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+    .vf-line {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      background: #38bdf8;
+      box-shadow: 0 0 12px #38bdf8;
+      animation: vfSweep 2.4s ease-in-out infinite;
+    }
+    @keyframes vfSweep {
+      0%, 100% { top: 20px; opacity: 0.45; }
+      50% { top: 170px; opacity: 1; }
+    }
+    .vf-badge {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.72);
+      color: #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .vf-title { font-size: 15px; font-weight: 900; color: #fff; }
+    .vf-sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+    .preset-stack { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    .preset-btn {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.16s ease;
+    }
+    .preset-btn:hover { border-color: var(--sky); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+    .result-card {
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .result-card.green { background: #ecfdf5; border-color: #6ee7b7; }
+    .result-card.amber { background: #fffbeb; border-color: #fcd34d; }
+    .result-card.red { background: #fef2f2; border-color: #fca5a5; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toggle-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #e2e8f0;
+      color: #334155;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .toggle-pill.on {
+      background: var(--sky);
+      color: #fff;
+      border-color: var(--sky);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    /* =========================================
+       5. DOCTOR & CLINIC CONSOLE VIEW
+       ========================================= */
+    .doc-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .doc-layout { grid-template-columns: 1fr; }
+    }
+    .hw-panel {
+      background: linear-gradient(170deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border-radius: 22px;
+      padding: 20px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hw-led-circle {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      margin: 6px auto;
+      background: radial-gradient(circle at center, #334155, #0f172a);
+      border: 6px solid var(--led-color);
+      box-shadow: 0 0 28px var(--led-glow), inset 0 0 18px var(--led-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 8px;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .hw-kv {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .matrix-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 520px;
+    }
+    .matrix-table th, .matrix-table td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .matrix-table th {
+      background: #f1f5f9;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--subtle);
+    }
+    .matrix-table tr:last-child td { border-bottom: none; }
+
+    .log-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .log-item.green { border-left: 3px solid var(--emerald); background: #ecfdf5; color: var(--emerald-dark); }
+    .log-item.amber { border-left: 3px solid var(--amber); background: #fffbeb; color: var(--amber-dark); }
+    .log-item.red { border-left: 3px solid var(--red); background: #fef2f2; color: var(--red-dark); }
+
+    select.field-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       3 & 6. MODALS (LOGIN + JUDGE Q&A)
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 26px;
+      animation: fadeUp 0.22s ease;
+    }
+    .modal-card.wide { max-width: 680px; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .close-x:hover { background: #e2e8f0; }
+
+    .role-card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .role-card-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+    .role-card-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); border-color: var(--sky); background: #f0f9ff; }
+    .role-card-btn.doc:hover { border-color: #0f172a; background: #f1f5f9; }
+    .role-card-btn .rc-title { font-size: 14.5px; font-weight: 800; color: var(--text); display: block; }
+    .role-card-btn .rc-sub { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: var(--subtle);
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .field-group { margin-bottom: 10px; }
+    .field-label { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+    .field-input:focus { border-color: var(--sky); background: #fff; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14); }
+
+    .qa-list { display: flex; flex-direction: column; gap: 10px; }
+    .qa-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .qa-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 13px 16px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .qa-body {
+      display: none;
+      padding: 0 16px 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .qa-item.open .qa-body { display: block; }
+    .qa-item.open { background: #fff; border-color: rgba(2, 132, 199, 0.35); }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- =====================================
+       1. TOP STICKY NAVIGATION BAR
+       ===================================== -->
+  <div class="navbar-wrap">
+    <header class="navbar">
+      <div class="brand" onclick="showView('home')">
+        <div class="brand-icon">M</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">MedSafe <span>AI</span></span>
+            <span class="pulse-dot" title="System Active"></span>
+          </div>
+          <span class="brand-sub">Medication Safety &amp; Authenticity</span>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Primary">
+        <button id="pill-home" class="nav-pill active" onclick="showView('home')">Home Overview</button>
+        <button class="nav-pill" onclick="openQaModal()">Judge Q&amp;A</button>
+        <button id="pill-patient" class="nav-pill hidden" onclick="showView('patient')">Patient App</button>
+        <button id="pill-doctor" class="nav-pill hidden" onclick="showView('doctor')">Doctor Console</button>
+        <button id="pill-logout" class="nav-pill hidden" onclick="signOut()">Sign Out / Switch Role</button>
+      </nav>
+
+      <div class="nav-right">
+        <span id="roleBadge" class="badge badge-slate hidden">Guest</span>
+        <button id="navLoginBtn" class="btn btn-primary btn-sm" onclick="openLoginModal()">Sign In / Launch Demo</button>
+      </div>
+    </header>
+  </div>
+
+  <main class="container">
+    <!-- =====================================
+         2. HOME / PRODUCT OVERVIEW (DEFAULT)
+         ===================================== -->
+    <section id="view-home" class="view-section active">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">
+            <span class="badge badge-sky">● Unified Verification &amp; Polypharmacy Safety</span>
+          </div>
+          <h1 class="hero-title">
+            Verify Every Strip, Pill &amp; Interaction <span class="accent">Before Every Dose.</span>
+          </h1>
+          <p class="hero-desc">
+            MedSafe AI combines <strong>Strip/QR authentication</strong>, <strong>loose-pill safe fallback</strong>, <strong>fake-drug screening</strong>, and <strong>plain-English drug-drug &amp; drug-food interaction checks</strong> across a dual interface built for families and clinicians.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="openLoginModal()">Launch Live Demo →</button>
+            <button class="btn" onclick="openQaModal()">Judge Q&amp;A</button>
+          </div>
+          <div class="hero-trust">
+            <span class="badge badge-green">● Offline SQLite Ready</span>
+            <span class="badge badge-slate">CDSCO Schedule H2 Aware</span>
+            <span class="badge badge-amber">Safe Loose-Pill Fallback</span>
+          </div>
+        </div>
+
+        <!-- CSS 3D Countertop Scanner Mockup -->
+        <div class="scanner-showcase">
+          <div class="scanner-stage">
+            <div class="stage-laser"></div>
+            <div class="scanner-3d">
+              <div class="sc-head"><div class="sc-lens"></div></div>
+              <div class="sc-beam"></div>
+              <div class="sc-arm"></div>
+              <div class="sc-base"></div>
+            </div>
+          </div>
+          <div class="showcase-caption">
+            <span>Countertop Scanner Digital Twin</span>
+            <span id="homeLedLabel" class="badge badge-sky">LED RING: STANDBY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Mode Verification Pipeline -->
+      <div class="section-head">
+        <div>
+          <h2>3-Mode Verification Pipeline</h2>
+          <p>Runs authenticity screening before clearing any drug or food interaction check.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <article class="glass-card">
+          <div class="step-num">01</div>
+          <h3>Strip / Pack Detection</h3>
+          <p>Reads GS1 QR / DataMatrix codes and glare-free blister foil OCR, then normalizes local brand names to generic active pharmaceutical ingredients (APIs).</p>
+        </article>
+        <article class="glass-card">
+          <div class="step-num">02</div>
+          <h3>Out-of-Strip / Loose Pill Handling</h3>
+          <p>Macro camera evaluates shape, color, and stamped imprint alongside pillbox slot history—defaulting to a safe <strong>Unknown / Do Not Combine</strong> fallback when ambiguous.</p>
+        </article>
+        <article class="glass-card">
+          <div class="step-num">03</div>
+          <h3>Fake-Drug &amp; CDSCO Schedule H2 Gate</h3>
+          <p>Cross-checks QR serial payloads against printed OCR batch numbers, flags cloned serials, and syncs regulatory NSQ/recall alerts.</p>
+          <div class="note-box">Note: A missing QR code is NOT automatic proof of counterfeit on non-H2 generic strips.</div>
+        </article>
+      </div>
+
+      <!-- Dual-Interface Breakdown -->
+      <div class="section-head">
+        <div>
+          <h2>Dual-Interface Architecture</h2>
+          <p>One safety engine tailored separately for households and clinical countertops.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <article class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3>Patient Mobile App</h3>
+            <span class="badge badge-green">CAMERA-FIRST</span>
+          </div>
+          <p>Zero-friction smartphone scanning designed for older adults and family caregivers.</p>
+          <ul class="bullet-list">
+            <li>Uses existing phone camera for strip, QR, and pill checks</li>
+            <li>Plain-English traffic-light safety alerts (Green / Amber / Red)</li>
+            <li>Optional passive glare-free LED stand for steady, shadow-free lighting</li>
+            <li>One-tap Family Alert notification for caregivers</li>
+          </ul>
+        </article>
+
+        <article class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3>Doctor &amp; Clinic Console</h3>
+            <span class="badge badge-sky">COUNTERTOP SYNC</span>
+          </div>
+          <p>High-throughput clinical dashboard synced live with the countertop hardware LED ring.</p>
+          <ul class="bullet-list">
+            <li>Real-time hardware LED ring synced with latest patient scans</li>
+            <li>Multi-patient drug–drug and drug–food interaction matrix</li>
+            <li>Auto-appending NSQ &amp; cloned batch anomaly log</li>
+            <li>Offline SQLite rule engine for low-connectivity clinics</li>
+          </ul>
+        </article>
+      </div>
+
+      <!-- Core Tech Stack Strip -->
+      <div class="section-head">
+        <div>
+          <h2>Core Technology Stack</h2>
+          <p>Lightweight, auditable perception and edge-ready safety stack.</p>
+        </div>
+      </div>
+      <div class="tech-strip">
+        <span class="tech-pill">Camera + Diffused Ring Light</span>
+        <span class="tech-pill">GS1 / pyzbar</span>
+        <span class="tech-pill">PaddleOCR</span>
+        <span class="tech-pill">YOLOv8 / OpenCV</span>
+        <span class="tech-pill">RapidFuzz</span>
+        <span class="tech-pill">SQLite Offline DB</span>
+        <span class="tech-pill">RGB LEDs + TTS</span>
+      </div>
+    </section>
+
+    <!-- =====================================
+         4. PATIENT MOBILE APP VIEW
+         ===================================== -->
+    <section id="view-patient" class="view-section">
+      <div class="patient-layout">
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="phone-top">
+              <span>MedSafe Pocket Camera</span>
+              <span id="clarityBadge" class="badge badge-slate">STANDARD LIGHT</span>
+            </div>
+
+            <div id="vfBox" class="viewfinder">
+              <div class="vf-corners"></div>
+              <div class="vf-line"></div>
+              <div id="vfMode" class="vf-badge">CAMERA READY • STANDBY</div>
+              <div id="vfTitle" class="vf-title">Select a Scan Preset</div>
+              <div id="vfSub" class="vf-sub">Point at blister strip, QR, or loose tablet</div>
+            </div>
+
+            <div class="preset-stack">
+              <button class="preset-btn" onclick="runScan('strip')">
+                <span>Strip / QR (Atorva 20mg)</span>
+                <span class="badge badge-green">GENUINE</span>
+              </button>
+              <button class="preset-btn" onclick="runScan('loose')">
+                <span>Loose Pill (Unmarked)</span>
+                <span class="badge badge-amber">FALLBACK</span>
+              </button>
+              <button class="preset-btn" onclick="runScan('fake')">
+                <span>Fake Strip (Cloned #99X)</span>
+                <span class="badge badge-red">ALERT</span>
+              </button>
+            </div>
+
+            <div id="patientResult" class="result-card green">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
+                  <strong id="pResTitle" style="font-size:13.5px;">Ready for Safety Check</strong>
+                  <span id="pResBadge" class="badge badge-green">STANDBY</span>
+                </div>
+                <p id="pResDesc" style="font-size:12px; color:#334155; line-height:1.45;">
+                  Tap any preset above to simulate a live scan and sync results with the Doctor &amp; Clinic Console.
+                </p>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="sendFamilyAlert()">Send Family Alert</button>
+                <button class="btn btn-sm" style="width:100%;" onclick="showView('doctor')">View Synced Doctor Console →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="glass-card">
+            <h2 style="font-size:21px; font-weight:900; margin-bottom:6px;">Patient Mobile Workspace</h2>
+            <p>Simple, plain-English medication safety designed for older adults and caregivers—no medical jargon required.</p>
+          </div>
+
+          <div class="glass-card">
+            <div class="toggle-row">
+              <div>
+                <strong style="font-size:14px;">Glare-Free LED Stand</strong>
+                <p style="font-size:12px; margin-top:2px;">Eliminates shiny aluminum blister-foil glare and shadows inside the viewfinder.</p>
+              </div>
+              <button id="standToggle" class="toggle-pill" onclick="toggleStand()">OFF</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="glass-card">
+              <h3>Safe Traffic-Light Output</h3>
+              <p>Every result maps cleanly to <strong>Green (Verified)</strong>, <strong>Amber (Caution / Unverified)</strong>, or <strong>Red (Do Not Take)</strong>.</p>
+            </div>
+            <div class="glass-card">
+              <h3>Live Clinic Sync</h3>
+              <p>Your latest scan immediately updates the hardware LED ring and anomaly log inside the Doctor &amp; Clinic Console.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         5. DOCTOR & CLINIC CONSOLE VIEW
+         ===================================== -->
+    <section id="view-doctor" class="view-section">
+      <div class="doc-layout">
+        <aside class="hw-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:var(--font-mono); font-size:10.5px; color:#94a3b8; letter-spacing:0.06em;">COUNTERTOP HARDWARE</span>
+            <span class="badge badge-green">● SYNCED</span>
+          </div>
+
+          <div id="docLedCircle" class="hw-led-circle">STANDBY</div>
+
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <div class="hw-kv"><span>Database</span><span style="color:#34d399;">Offline SQLite DB: Active</span></div>
+            <div class="hw-kv"><span>Latest Scan</span><span id="docLastScan">Waiting...</span></div>
+            <div class="hw-kv"><span>LED Status</span><span id="docLedText">Blue / Standby</span></div>
+          </div>
+        </aside>
+
+        <div class="glass-card" style="display:flex; flex-direction:column; gap:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2 style="font-size:20px; font-weight:900;">Doctor &amp; Clinic Console</h2>
+              <p style="font-size:12.5px;">Review patient polypharmacy interactions and CDSCO Schedule H2 anomalies.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <select id="patientSelect" class="field-select" onchange="renderPatientMatrix(this.value)">
+                <option value="ramesh">Ramesh K. - 72y</option>
+                <option value="lakshmi">Lakshmi N. - 68y</option>
+                <option value="arun">Arun S. - 59y</option>
+              </select>
+              <button class="btn btn-dark btn-sm" onclick="flagPharmacist()">Flag for Pharmacist Review</button>
+            </div>
+          </div>
+
+          <div class="matrix-wrap">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th>Medication / Pair</th>
+                  <th>Category</th>
+                  <th>Risk Tag</th>
+                  <th>Clinical Note</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+
+          <div class="log-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--subtle);">
+                Live CDSCO H2 / Cloned Batch Anomaly Log
+              </strong>
+              <span class="badge badge-sky">AUTO-UPDATED</span>
+            </div>
+            <div id="anomalyLog" class="log-list">
+              <div class="log-item green">
+                <span>Batch #AT2491 • Atorva 20mg (Serial Verified)</span>
+                <strong>VERIFIED</strong>
+              </div>
+              <div class="log-item red">
+                <span>Batch #99X • Duplicate QR across 4 cities</span>
+                <strong>CLONED</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================
+       3. LOGIN POPUP MODAL
+       ===================================== -->
+  <div id="loginModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event, 'loginModal')">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="loginModalTitle" style="font-size:20px; font-weight:900;">Sign In to MedSafe AI</h3>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:2px;">Instant one-click roles for stage demoing—no typing required.</p>
+        </div>
+        <button class="close-x" aria-label="Close" onclick="closeModal('loginModal')">×</button>
+      </div>
+
+      <div class="role-card-grid">
+        <button class="role-card-btn" onclick="loginAs('patient')">
+          <span>
+            <span class="rc-title">Patient / Caregiver</span>
+            <span class="rc-sub">Open phone camera-first mobile app &amp; safety alerts</span>
+          </span>
+          <span class="badge badge-green">ENTER →</span>
+        </button>
+
+        <button class="role-card-btn doc" onclick="loginAs('doctor')">
+          <span>
+            <span class="rc-title">Doctor / Clinic</span>
+            <span class="rc-sub">Open countertop scanner console &amp; interaction matrix</span>
+          </span>
+          <span class="badge badge-sky">ENTER →</span>
+        </button>
+      </div>
+
+      <div class="divider">Or click-to-enter with mock credentials</div>
+
+      <form onsubmit="handleMockLogin(event)">
+        <div class="field-group">
+          <label class="field-label" for="mockEmail">Email / Clinic ID</label>
+          <input id="mockEmail" class="field-input" type="text" value="clinic.demo@medsafe.ai" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="mockPass">Password</label>
+          <input id="mockPass" class="field-input" type="password" value="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================
+       6. JUDGE Q&A DEFENSE MODAL
+       ===================================== -->
+  <div id="qaModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event, 'qaModal')">
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="qaModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="qaModalTitle" style="font-size:20px; font-weight:900;">Judge Q&amp;A Defense</h3>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:2px;">Concise, honest answers to the 4 toughest competition questions.</p>
+        </div>
+        <button class="close-x" aria-label="Close" onclick="closeModal('qaModal')">×</button>
+      </div>
+
+      <div class="qa-list">
+        <div class="qa-item open">
+          <button class="qa-trigger" onclick="toggleQa(this)">
+            <span>1. What if a loose pill is unmarked/uncoated?</span>
+            <span>−</span>
+          </button>
+          <div class="qa-body">
+            MedSafe AI refuses to guess. When imprint, color, shape, and pillbox slot history do not yield a high-confidence match, it returns a safe <strong>Unknown / Do Not Combine</strong> fallback and prompts pharmacist confirmation.
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <button class="qa-trigger" onclick="toggleQa(this)">
+            <span>2. Does a missing QR code mean a medicine is fake?</span>
+            <span>+</span>
+          </button>
+          <div class="qa-body">
+            No. Under India's CDSCO Schedule H2 rules, QR mandates apply to notified top-selling brands with phased rollouts—so a missing QR code on an uncovered generic is <strong>not automatic proof of counterfeit</strong>. The app falls back to printed OCR, batch checks, and pharmacy invoice verification.
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <button class="qa-trigger" onclick="toggleQa(this)">
+            <span>3. Can a camera alone detect every counterfeit pill?</span>
+            <span>+</span>
+          </button>
+          <div class="qa-body">
+            Visual inspection catches packaging typos, missing batch ink, imprint defects, and cloned QR serials—not sub-potent chemical APIs hidden inside a convincing coating. Non-destructive chemical verification is scoped as a future <strong>NIR / Raman spectroscopy</strong> module.
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <button class="qa-trigger" onclick="toggleQa(this)">
+            <span>4. How does it work in rural clinics with poor internet?</span>
+            <span>+</span>
+          </button>
+          <div class="qa-body">
+            The core drug-interaction rules engine and brand-to-generic lookup table run locally inside an <strong>offline SQLite database</strong> directly on the device, syncing new regulatory recall alerts whenever connectivity returns.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Done</div>
+
+  <script>
+    let activeRole = null;
+    let standOn = false;
+    let toastTimer = null;
+
+    const ledStates = {
+      idle:  { hex: '#0284c7', glow: 'rgba(2, 132, 199, 0.45)', circle: 'STANDBY', label: 'LED RING: STANDBY', docText: 'Blue / Standby' },
+      green: { hex: '#10b981', glow: 'rgba(16, 185, 129, 0.5)',  circle: 'VERIFIED SAFE', label: 'LED RING: VERIFIED SAFE', docText: 'Green / Verified' },
+      amber: { hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.52)', circle: 'CAUTION FALLBACK', label: 'LED RING: CAUTION', docText: 'Amber / Caution' },
+      red:   { hex: '#ef4444', glow: 'rgba(239, 68, 68, 0.55)',  circle: 'CRITICAL ALERT', label: 'LED RING: ALERT', docText: 'Red / Counterfeit' }
+    };
+
+    const patientData = {
+      ramesh: [
+        { pair: 'Atorva 20mg + Grapefruit', cat: 'Drug–Food', sev: 'amber', note: 'CYP3A4 inhibition increases statin side-effect risk; avoid grapefruit juice.' },
+        { pair: 'Atorva 20mg + Metformin 500mg', cat: 'Drug–Drug', sev: 'green', note: 'No major interaction detected; safe to co-administer.' },
+        { pair: 'Lisinopril + Ibuprofen', cat: 'Drug–Drug', sev: 'amber', note: 'May blunt blood pressure control and increase renal strain.' }
+      ],
+      lakshmi: [
+        { pair: 'Warfarin + Aspirin', cat: 'Drug–Drug', sev: 'red', note: 'Elevated bleeding risk; requires urgent clinician review.' },
+        { pair: 'Unmarked Loose Tablet', cat: 'Loose Pill', sev: 'amber', note: 'Low visual confidence; returned Unknown / Do Not Combine.' },
+        { pair: 'Batch #99X (Cloned QR)', cat: 'Authenticity', sev: 'red', note: 'Duplicate serial across 4 cities; quarantined from dispensing.' }
+      ],
+      arun: [
+        { pair: 'Pantoprazole + Pan-D', cat: 'Duplicate API', sev: 'amber', note: 'Both contain proton-pump inhibitor active ingredients.' },
+        { pair: 'Atorva 20mg (#AT2491)', cat: 'CDSCO H2 QR', sev: 'green', note: 'Printed batch and QR serial payload verified genuine.' },
+        { pair: 'Amlodipine + Metformin', cat: 'Drug–Drug', sev: 'green', note: 'Compatible chronic regimen with no flagged conflicts.' }
+      ]
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    function openQaModal() {
+      document.getElementById('qaModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function closeOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function toggleQa(btn) {
+      const item = btn.parentElement;
+      const isOpen = item.classList.toggle('open');
+      btn.querySelector('span:last-child').textContent = isOpen ? '−' : '+';
+    }
+
+    function updateNav() {
+      const loggedIn = activeRole !== null;
+      document.getElementById('pill-patient').classList.toggle('hidden', !loggedIn);
+      document.getElementById('pill-doctor').classList.toggle('hidden', !loggedIn);
+      document.getElementById('pill-logout').classList.toggle('hidden', !loggedIn);
+      document.getElementById('roleBadge').classList.toggle('hidden', !loggedIn);
+      document.getElementById('navLoginBtn').classList.toggle('hidden', loggedIn);
+      if (loggedIn) {
+        const badge = document.getElementById('roleBadge');
+        badge.textContent = activeRole === 'patient' ? 'Patient / Caregiver' : 'Doctor / Clinic';
+        badge.className = activeRole === 'patient' ? 'badge badge-green' : 'badge badge-sky';
+      }
+    }
+
+    function showView(name) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+
+      document.getElementById('pill-home').classList.toggle('active', name === 'home');
+      document.getElementById('pill-patient').classList.toggle('active', name === 'patient');
+      document.getElementById('pill-doctor').classList.toggle('active', name === 'doctor');
+    }
+
+    function loginAs(role) {
+      activeRole = role;
+      closeModal('loginModal');
+      updateNav();
+      showView(role);
+      showToast(role === 'patient' ? 'Logged in as Patient / Caregiver' : 'Logged in as Doctor / Clinic');
+    }
+
+    function handleMockLogin(e) {
+      e.preventDefault();
+      loginAs('doctor');
+    }
+
+    function signOut() {
+      activeRole = null;
+      updateNav();
+      showView('home');
+      showToast('Signed out — back to Home Overview');
+    }
+
+    function toggleStand() {
+      standOn = !standOn;
+      const btn = document.getElementById('standToggle');
+      const vf = document.getElementById('vfBox');
+      const badge = document.getElementById('clarityBadge');
+      btn.textContent = standOn ? 'ON' : 'OFF';
+      btn.classList.toggle('on', standOn);
+      vf.classList.toggle('stand-on', standOn);
+      badge.textContent = standOn ? 'GLARE-FREE LED ON' : 'STANDARD LIGHT';
+      badge.className = standOn ? 'badge badge-sky' : 'badge badge-slate';
+      showToast(standOn ? 'Glare-Free LED Stand turned ON' : 'Glare-Free LED Stand turned OFF');
+    }
+
+    function setLed(state, scanName) {
+      const cfg = ledStates[state] || ledStates.idle;
+      document.documentElement.style.setProperty('--led-color', cfg.hex);
+      document.documentElement.style.setProperty('--led-glow', cfg.glow);
+      document.getElementById('homeLedLabel').textContent = cfg.label;
+      document.getElementById('docLedCircle').textContent = cfg.circle;
+      document.getElementById('docLedText').textContent = cfg.docText;
+      if (scanName) document.getElementById('docLastScan').textContent = scanName;
+    }
+
+    function prependAnomaly(msg, tag, sev) {
+      const log = document.getElementById('anomalyLog');
+      const time = new Date().toTimeString().slice(0, 8);
+      const row = document.createElement('div');
+      row.className = `log-item ${sev}`;
+      row.innerHTML = `<span>[${time}] ${msg}</span><strong>${tag}</strong>`;
+      log.prepend(row);
+    }
+
+    function runScan(type) {
+      const vfMode = document.getElementById('vfMode');
+      const vfTitle = document.getElementById('vfTitle');
+      const vfSub = document.getElementById('vfSub');
+      const card = document.getElementById('patientResult');
+      const title = document.getElementById('pResTitle');
+      const badge = document.getElementById('pResBadge');
+      const desc = document.getElementById('pResDesc');
+
+      if (type === 'strip') {
+        vfMode.textContent = 'QR + OCR • VERIFIED GENUINE';
+        vfTitle.textContent = 'Atorva 20mg (Atorvastatin)';
+        vfSub.textContent = 'CDSCO H2 Serial Match • Batch #AT2491';
+        card.className = 'result-card green';
+        title.textContent = 'Verified Genuine';
+        badge.className = 'badge badge-green';
+        badge.textContent = 'SAFE';
+        desc.textContent = 'Authentic serial verified. Safe with Metformin; avoid grapefruit juice while taking this statin.';
+        setLed('green', 'Atorva 20mg (Genuine)');
+        prependAnomaly('Atorva 20mg (#AT2491) • Genuine serial match', 'VERIFIED', 'green');
+        showToast('Atorva 20mg verified — synced to Doctor Console');
+      } else if (type === 'loose') {
+        vfMode.textContent = 'MACRO PILL • LOW CONFIDENCE';
+        vfTitle.textContent = 'Unmarked Loose Pill';
+        vfSub.textContent = 'No readable imprint detected';
+        card.className = 'result-card amber';
+        title.textContent = 'Unknown / Do Not Combine';
+        badge.className = 'badge badge-amber';
+        badge.textContent = 'CAUTION';
+        desc.textContent = 'MedSafe refuses to guess unmarked tablets. Verify your pillbox slot or consult a pharmacist.';
+        setLed('amber', 'Unmarked Loose Pill');
+        prependAnomaly('Unmarked loose pill • Safe fallback triggered', 'UNVERIFIED', 'amber');
+        showToast('Unmarked pill flagged — logged in Doctor Console');
+      } else {
+        vfMode.textContent = 'COUNTERFEIT GATE • BLOCKED';
+        vfTitle.textContent = 'Fake Strip (Cloned #99X)';
+        vfSub.textContent = 'Duplicate serial & batch mismatch';
+        card.className = 'result-card red';
+        title.textContent = 'Suspect Counterfeit Alert';
+        badge.className = 'badge badge-red';
+        badge.textContent = 'DO NOT TAKE';
+        desc.textContent = 'Cloned QR serial detected across 4 cities with printed batch mismatch. Do not consume.';
+        setLed('red', 'Cloned Batch #99X');
+        prependAnomaly('Batch #99X • Cloned QR across 4 cities', 'FAKE ALERT', 'red');
+        showToast('Counterfeit alert synced to Doctor Console!');
+      }
+    }
+
+    function sendFamilyAlert() {
+      showToast('Family caregiver alert sent');
+    }
+
+    function renderPatientMatrix(id) {
+      const rows = patientData[id] || [];
+      document.getElementById('matrixBody').innerHTML = rows.map(r => {
+        const cls = r.sev === 'red' ? 'badge-red' : r.sev === 'amber' ? 'badge-amber' : 'badge-green';
+        const label = r.sev === 'red' ? 'HIGH RISK' : r.sev === 'amber' ? 'CAUTION' : 'SAFE';
+        return `
+          <tr>
+            <td><strong>${r.pair}</strong></td>
+            <td>${r.cat}</td>
+            <td><span class="badge ${cls}">${label}</span></td>
+            <td style="color:#475569;">${r.note}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function flagPharmacist() {
+      const select = document.getElementById('patientSelect');
+      const name = select.options[select.selectedIndex].text;
+      prependAnomaly(`Flagged for pharmacist review • ${name}`, 'REVIEW', 'amber');
+      showToast(`Flagged ${name} for pharmacist review`);
+    }
+
+    // Initialize default matrix
+    renderPatientMatrix('ramesh');
+    setLed('idle', 'Waiting...');
+  </script>
+</body>
+</html>
